@@ -1,10 +1,12 @@
 package com.example.fitcheck.ui
 
+import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.BaseAdapter
 import androidx.fragment.app.Fragment
+import com.example.fitcheck.R
 import com.example.fitcheck.data.RecordStore
 import com.example.fitcheck.databinding.FragmentCalendarBinding
 import com.example.fitcheck.databinding.ItemDayBinding

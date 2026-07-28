@@ -1,7 +1,6 @@
 package com.example.fitcheck.util
 
 import com.example.fitcheck.util.DateUtils
-import kotlin.math.maxOf
 
 object StreakUtils {
 
@@ -33,7 +32,7 @@ object StreakUtils {
             } else {
                 run = 1
             }
-            best = maxOf(best, run)
+            best = if (run > best) run else best
         }
         return best
     }
