@@ -9,7 +9,7 @@ import android.view.MotionEvent
 import android.view.View
 
 /**
- * 近 7 天「每日状态」柱状图（自绘 Canvas，无第三方依赖）：
+ * 近 14 天「每日状态」柱状图（自绘 Canvas，无第三方依赖）：
  * - status = 1（不导/坚持）：绿色实心柱
  * - status = 2（开导/破例）：红色柱，柱高按开导时长比例
  * - status = 0（未打卡）：灰色矮桩 + 柱顶小灰点
@@ -70,7 +70,7 @@ class DayBarChartView @JvmOverloads constructor(
 
         val n = days.size
         val slot = plotW / n
-        val bw = minOf(slot * 0.6f, 24f)
+        val bw = minOf(slot * 0.55f, 20f)
         val maxDur = (days.maxOfOrNull { it.duration } ?: 1.0).coerceAtLeast(1.0).toFloat()
         val xAt: (Int) -> Float = { i -> padL + slot * i + (slot - bw) / 2 }
 

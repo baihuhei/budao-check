@@ -17,23 +17,31 @@ object RecordStore {
 
     private lateinit var prefs: SharedPreferences
 
+    // 内存缓存：successDates()/getByDate()/failDates()/getAll() 常被连续调用，
+    // 缓存避免每次都重新解析 JSON（调用方均只读返回列表，不修改，故缓存安全）。
+    private var cache: List<CheckInRecord>? = null
+
     fun init(context: Context) {
         prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        cache = null
     }
 
     fun getAll(): List<CheckInRecord> {
+        cache?.let { return it }
         val json = prefs.getString(KEY_RECORDS, "[]") ?: "[]"
-        return try {
+        val list = try {
             val arr = JSONArray(json)
-            val list = mutableListOf<CheckInRecord>()
+            val out = mutableListOf<CheckInRecord>()
             for (i in 0 until arr.length()) {
-                list.add(CheckInRecord.fromJson(arr.getJSONObject(i)))
+                out.add(CheckInRecord.fromJson(arr.getJSONObject(i)))
             }
-            list.sortedByDescending { it.id }
+            out.sortedByDescending { it.id }
         } catch (e: Exception) {
             // 本地存储数据损坏时降级为空列表，避免崩溃（网页版同样做了 try-catch）
             emptyList()
         }
+        cache = list
+        return list
     }
 
     /** 写入/更新某一天的记录：同一天只保留一条。 */
@@ -66,8 +74,11 @@ object RecordStore {
             .associate { it.date to it.durationMin }
 
     private fun save(list: List<CheckInRecord>) {
+        // 写入前统一按 id 降序，保证缓存与磁盘顺序一致（首页列表最新在前）
+        val sorted = list.sortedByDescending { it.id }
+        cache = sorted
         val arr = JSONArray()
-        list.forEach { arr.put(it.toJson()) }
+        sorted.forEach { arr.put(it.toJson()) }
         prefs.edit().putString(KEY_RECORDS, arr.toString()).apply()
     }
 }

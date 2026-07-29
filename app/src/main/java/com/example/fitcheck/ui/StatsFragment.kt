@@ -12,6 +12,7 @@ import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.example.fitcheck.util.durFmt
+import com.example.fitcheck.data.CheckInRecord
 import com.example.fitcheck.data.RecordStore
 import com.example.fitcheck.databinding.FragmentStatsBinding
 import com.example.fitcheck.util.DateUtils
@@ -41,15 +42,25 @@ class StatsFragment : Fragment() {
     }
 
     private fun buildStats() {
-        val successSet = RecordStore.successDates()
-        val failSet = RecordStore.failDates()
-        val failMap = RecordStore.failDurationByDate()
+        // 单次解析 + 单次遍历分区出「不导/开导集合」与「开导时长表」，避免多次 filter 重复遍历
+        val all = RecordStore.getAll()
+        val successSet = mutableSetOf<String>()
+        val failSet = mutableSetOf<String>()
+        val failMap = mutableMapOf<String, Double>()
+        for (r in all) {
+            if (r.status == CheckInRecord.BU_DAO) {
+                successSet.add(r.date)
+            } else if (r.status == CheckInRecord.KAI_DAO) {
+                failSet.add(r.date)
+                failMap[r.date] = r.durationMin
+            }
+        }
         val today = DateUtils.today()
         val monthPrefix = today.substring(0, 7)
         val monthCount = successSet.count { it.startsWith(monthPrefix) }
 
-        // 近 7 天每日状态：0=未打卡 1=不导 2=开导(高度=时长)
-        val last7 = (6 downTo 0).map { off ->
+        // 近 14 天每日状态：0=未打卡 1=不导 2=开导(高度=时长)
+        val last14 = (13 downTo 0).map { off ->
             val d = DateUtils.addDays(today, -off)
             val status = when {
                 failSet.contains(d) -> 2
@@ -59,9 +70,9 @@ class StatsFragment : Fragment() {
             DayBarChartView.Day(d.substring(5), status, failMap[d] ?: 0.0)
         }
         binding.chartWeek.onDaySelected = { day -> showDayDetail(day) }
-        binding.chartWeek.setData(last7)
+        binding.chartWeek.setData(last14)
         // 默认展示「今天」的详情（图表默认选中最后一天）
-        showDayDetail(last7.last())
+        showDayDetail(last14.last())
 
         binding.tvStatCheckins.text = successSet.size.toString()
         binding.tvStatMonth.text = monthCount.toString()
