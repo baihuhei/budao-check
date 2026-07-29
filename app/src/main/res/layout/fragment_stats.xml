@@ -38,7 +38,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="14dp"
-                android:text="● 开导(高度=时长)"
+                android:text="● 开导"
                 android:textColor="@color/red_700"
                 android:textSize="12sp" />
 
@@ -54,7 +54,7 @@
         <com.example.fitcheck.ui.DayBarChartView
             android:id="@+id/chart_week"
             android:layout_width="match_parent"
-            android:layout_height="240dp"
+            android:layout_height="150dp"
             android:layout_marginTop="12dp"
             android:background="@color/card" />
 
@@ -67,7 +67,7 @@
             android:gravity="center"
             android:minHeight="20dp"
             android:padding="9dp"
-            android:text="点击或悬停柱子，查看当天打卡详情"
+            android:text="点击格子，查看当天打卡详情"
             android:textColor="@color/text_secondary"
             android:textSize="14sp" />
 

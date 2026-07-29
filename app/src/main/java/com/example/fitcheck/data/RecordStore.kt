@@ -9,7 +9,7 @@ import org.json.JSONArray
  * 数据仅存于本机，无需联网。
  *
  * 约定：每一天最多保留一条记录（以「状态」表示当天结果）。
- * 选择「不导」= 打卡成功；选择「开导」= 打卡不成功（并附带时长）。
+ * 选择「不导」= 打卡成功；选择「开导」= 打卡不成功。
  */
 object RecordStore {
     private const val PREFS_NAME = "fitcheck_prefs"
@@ -67,11 +67,6 @@ object RecordStore {
     /** 破例（开导）的日期集合。 */
     fun failDates(): Set<String> =
         getAll().filter { it.status == CheckInRecord.KAI_DAO }.map { it.date }.toSet()
-
-    /** 日期 -> 开导时长（分钟，可为小数）。 */
-    fun failDurationByDate(): Map<String, Double> =
-        getAll().filter { it.status == CheckInRecord.KAI_DAO }
-            .associate { it.date to it.durationMin }
 
     private fun save(list: List<CheckInRecord>) {
         // 写入前统一按 id 降序，保证缓存与磁盘顺序一致（首页列表最新在前）

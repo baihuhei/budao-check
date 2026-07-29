@@ -39,8 +39,7 @@
   .sheet h3{margin:0 0 12px;}
   .opt{padding:12px; border:1px solid #ddd; border-radius:10px; margin-bottom:10px; font-size:16px;}
   .opt.sel{border-color:var(--green); background:var(--green-bg);}
-  .dur-box{display:none; margin:8px 0 4px;}
-  .dur-box input{width:100%; height:46px; border:1px solid #ccc; border-radius:8px; padding:0 12px; font-size:16px;}
+  .field-box{display:none; margin:8px 0 4px;}
   .sheet .row{display:flex; gap:10px; margin-top:16px;}
   .sheet .row button{flex:1; height:46px; border:none; border-radius:10px; font-size:16px;}
   .sheet .cancel{background:#eee; color:#333;} .sheet .ok{background:var(--green); color:#fff;}
@@ -62,7 +61,7 @@
   .chart-tip .hint{color:var(--text2); font-size:13px;}
   .chart-tip .ok-status{color:var(--green);}
   .chart-tip .ok-time{color:var(--green); font-weight:bold;}
-  .chart-tip .fail-time{color:var(--red); font-weight:bold;}
+  .chart-tip .fail-em{color:var(--red); font-weight:bold;}
 </style>
 </head>
 <body>
@@ -102,11 +101,11 @@
   <div class="sec-title">近 14 天打卡情况</div>
   <div class="legend" style="margin:0 0 4px;">
     <span><i style="background:#C8E6C9;border:1.5px solid #388E3C"></i>不导</span>
-    <span><i style="background:#FFCDD2;border:1.5px solid #C62828"></i>开导(高度=时长)</span>
+    <span><i style="background:#FFCDD2;border:1.5px solid #C62828"></i>开导</span>
     <span><i style="background:#E0E0E0;border:1.5px solid #BDBDBD"></i>未打卡</span>
   </div>
   <canvas id="chart" width="600" height="400"></canvas>
-  <div class="chart-tip" id="chartTip"><span class="hint">点击或悬停柱子，查看当天打卡详情</span></div>
+  <div class="chart-tip" id="chartTip"><span class="hint">点击格子，查看当天打卡详情</span></div>
   <div class="cards" style="margin-top:12px;">
     <div class="c"><div class="n" id="sTotal">0</div><div class="l">累计不导(天)</div></div>
     <div class="c"><div class="n" id="sMonth">0</div><div class="l">本月不导(天)</div></div>
@@ -120,14 +119,11 @@
 <div class="mask" id="mask">
   <div class="sheet">
     <h3 id="sheetTitle">今日打卡</h3>
-    <div class="dur-box" id="dateBox">
+    <div class="field-box" id="dateBox">
       <input id="dateInput" type="date" style="width:100%;height:46px;border:1px solid #ccc;border-radius:8px;padding:0 12px;font-size:16px;" />
     </div>
     <div class="opt sel" id="optBu" data-st="不导">不导 ✓</div>
     <div class="opt" id="optKai" data-st="开导">开导 ✗</div>
-    <div class="dur-box" id="durBox">
-      <input id="durInput" type="number" inputmode="decimal" placeholder="开导时长（分钟，可含小数）" step="0.01" />
-    </div>
     <div class="row">
       <button class="cancel" id="sheetCancel">取消</button>
       <button class="ok" id="sheetOk">确定</button>
@@ -157,8 +153,6 @@
 const KEY="budao_records";
 const BU="不导", KAI="开导";
 let records = load();
-// 时长统一两位小数显示
-function fmt2(n){return Number(n||0).toFixed(2);}
 const todayStr = ()=>{const d=new Date();return fmt(d);};
 function fmt(d){const y=d.getFullYear();const m=String(d.getMonth()+1).padStart(2,'0');const day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`;}
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||[];}catch(e){return [];}}
@@ -167,7 +161,6 @@ function getByDate(date){return records.find(r=>r.date===date);}
 function allDays(){return records.map(r=>r.date);}
 function successDates(){return new Set(records.filter(r=>r.status===BU).map(r=>r.date));}
 function failDates(){return new Set(records.filter(r=>r.status===KAI).map(r=>r.date));}
-function failDurationByDate(){const m={};records.filter(r=>r.status===KAI).forEach(r=>m[r.date]=r.durationMin);return m;}
 function addDays(date,off){const d=new Date(date+"T00:00:00");d.setDate(d.getDate()+off);return fmt(d);}
 function streakCurrent(set){let cur=todayStr();if(!set.has(cur))cur=addDays(cur,-1);let s=0;while(set.has(cur)){s++;cur=addDays(cur,-1);}return s;}
 function streakLongest(set){const arr=[...set].sort();if(!arr.length)return 0;let best=1,run=1;for(let i=1;i<arr.length;i++){if(addDays(arr[i-1],1)===arr[i]){run++;best=Math.max(best,run);}else{run=1;}}return best;}
@@ -205,7 +198,7 @@ function refreshHome(){
     const row=document.createElement('div');row.className='rec';
     const st=document.createElement('span');st.className='st '+(r.status===KAI?'fail':'ok');st.textContent=r.status;
     const d=document.createElement('span');d.className='d';
-    d.textContent=r.date+(r.status===KAI&&r.durationMin?(' · '+fmt2(r.durationMin)+'分钟'):'');
+    d.textContent=r.date;
     const del=document.createElement('button');del.className='del';del.textContent='删除';
     del.onclick=()=>{records=records.filter(x=>x.id!=r.id);save();refreshHome();renderCal();};
     row.append(st,d,del);list.appendChild(row);
@@ -218,7 +211,6 @@ function openModal(date, makeup){
   modalDate=date||todayStr();
   const ex=getByDate(modalDate);
   pickStatus=ex?ex.status:BU;
-  document.getElementById('durInput').value=ex&&ex.status===KAI?ex.durationMin:'';
   setOpt(pickStatus);
   document.getElementById('sheetTitle').textContent = (modalDate===todayStr())?'今日打卡':('补打卡 - '+modalDate);
   document.getElementById('dateBox').style.display = makeup?'block':'none';
@@ -229,7 +221,6 @@ function setOpt(st){
   pickStatus=st;
   document.getElementById('optBu').classList.toggle('sel',st===BU);
   document.getElementById('optKai').classList.toggle('sel',st===KAI);
-  document.getElementById('durBox').style.display=st===KAI?'block':'none';
 }
 document.getElementById('optBu').onclick=()=>setOpt(BU);
 document.getElementById('optKai').onclick=()=>setOpt(KAI);
@@ -250,13 +241,7 @@ document.getElementById('sheetOk').onclick=()=>{
     date=dv;
   }
   const ex=getByDate(date);
-  let dur=0;
-  if(pickStatus===KAI){
-    dur=parseFloat(document.getElementById('durInput').value);
-    // isFinite 拒绝 Infinity/NaN（parseFloat("Infinity") 会解析成 Infinity 且 !isNaN）
-    if(isNaN(dur)||!isFinite(dur)||dur<=0){alert('请输入有效的开导时长(分钟)');return;}
-  }
-  const rec={id:ex?ex.id:Date.now(),date:date,status:pickStatus,durationMin:dur};
+  const rec={id:ex?ex.id:Date.now(),date:date,status:pickStatus};
   const doSave=()=>{
     records=records.filter(r=>r.date!==date);records.push(rec);save();
     document.getElementById('mask').classList.remove('show');
@@ -264,8 +249,7 @@ document.getElementById('sheetOk').onclick=()=>{
   };
   // 已有记录：先确认，避免误改覆盖旧数据（用自定义弹窗，避免原生 confirm 被浏览器拦截）
   if(ex){
-    const oldDesc=ex.status+(ex.status===KAI&&ex.durationMin?(' '+fmt2(ex.durationMin)+'分钟'):'');
-    showConfirm('该日期('+date+')已有打卡记录（'+oldDesc+'）\n确定要修改为新的记录吗？', doSave);
+    showConfirm('该日期('+date+')已有打卡记录（'+ex.status+'）\n确定要修改为新的记录吗？', doSave);
   } else {
     doSave();
   }
@@ -314,22 +298,22 @@ function renderCal(){
 document.getElementById('calPrev').onclick=()=>{cm--;if(cm<1){cm=12;cy--;}renderCal();};
 document.getElementById('calNext').onclick=()=>{cm++;if(cm>12){cm=1;cy++;}renderCal();};
 
-// stats chart: 近14天每日状态（绿=不导 / 红=开导(柱高=时长) / 灰=未打卡）
+// stats chart: 近14天「打卡格子」2行x7列（绿=不导 / 红=开导 / 灰=未打卡）
+// 打卡状态是分类数据，柱状图高度无含义；日历格更能一眼看清连续性与断签位置
 function drawChart(){
-  const suc=successDates();const fail=failDates();const failMap=failDurationByDate();const today=todayStr();
+  const suc=successDates();const fail=failDates();const today=todayStr();
   const monthPrefix=today.slice(0,7);
   document.getElementById('sTotal').textContent=suc.size;
   document.getElementById('sMonth').textContent=[...suc].filter(d=>d.startsWith(monthPrefix)).length;
   document.getElementById('sCur').textContent=streakCurrent(suc);
   document.getElementById('sLong').textContent=streakLongest(suc);
-  const totalFail=Object.values(failMap).reduce((a,b)=>a+b,0);
-  document.getElementById('statsSummary').textContent=`累计开导 ${Object.keys(failMap).length} 天 · 总开导时长 ${fmt2(totalFail)} 分钟`;
+  document.getElementById('statsSummary').textContent=`累计开导 ${fail.size} 天`;
 
   const days=[];for(let i=13;i>=0;i--){const ds=addDays(today,-i);
-    let type=0,dur=0;
-    if(fail.has(ds)){type=2;dur=failMap[ds]||0;}
+    let type=0;
+    if(fail.has(ds)){type=2;}
     else if(suc.has(ds)){type=1;}
-    days.push({ds,type,dur});
+    days.push({ds,type});
   }
 
   if(selIdx<0) selIdx=days.length-1; // 默认选中今天
@@ -338,49 +322,47 @@ function drawChart(){
   // 高清适配：按设备像素比放大内部分辨率，消除拉伸模糊
   const dpr=window.devicePixelRatio||1;
   const W=Math.max(300, cv.clientWidth||cv.parentElement.clientWidth);
-  const H=240;
+  const H=150;
   cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr);
   cv.style.height=H+'px';
   ctx.setTransform(dpr,0,0,dpr,0,0);
   ctx.clearRect(0,0,W,H);
 
-  const padL=10,padR=10,padT=26,padB=26;
-  const plotW=W-padL-padR, plotH=H-padT-padB;
-  const baseY=padT+plotH;
-  const n=days.length, slot=plotW/n, bw=Math.min(slot*1.1,40);
-  const maxDur=Math.max(1,...days.map(d=>d.dur));
-  const colX=i=>padL+slot*i+(slot-bw)/2;
-  const R=Math.min(5,bw/2);
-  chartDays=days; chartGeo={padL,slot,bw,baseY,W};
+  const PAD=10, GAP=5, COLS=7;
+  const rows=Math.ceil(days.length/COLS);
+  const cellW=(W-PAD*2)/COLS, cellH=(H-PAD*2)/rows;
+  chartDays=days; chartGeo={pad:PAD,cellW,cellH,cols:COLS,rows};
+  const FONT='-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
 
   days.forEach((d,i)=>{
-    let h,fill,stroke;
-    if(d.type===1){h=plotH*0.78;fill='#C8E6C9';stroke='#388E3C';}
-    else if(d.type===2){h=Math.max(plotH*0.30,(d.dur/maxDur)*plotH);fill='#FFCDD2';stroke='#C62828';}
-    else{h=plotH*0.10;fill='#ECEFF1';stroke='#CFD8DC';}
+    const row=Math.floor(i/COLS), col=i%COLS;
+    const x=PAD+col*cellW+GAP, y=PAD+row*cellH+GAP;
+    const w=cellW-GAP*2, h=cellH-GAP*2;
+    let fill,stroke,txt;
+    if(d.type===1){fill='#C8E6C9';stroke='#388E3C';txt='#2E7D32';}
+    else if(d.type===2){fill='#FFCDD2';stroke='#C62828';txt='#B71C1C';}
+    else{fill='#ECEFF1';stroke='#CFD8DC';txt='#90A4AE';}
 
-    const x=colX(i), y=baseY-h;
-    const selected=(i===selIdx);
-    roundRect(ctx,x,y,bw,h,R);
+    const selected=(i===selIdx), isToday=(i===days.length-1);
+    roundRect(ctx,x,y,w,h,10);
     ctx.fillStyle=fill;ctx.fill();
-    ctx.lineWidth=selected?3:1.5;
+    ctx.lineWidth=selected?3:(isToday?2.2:1.2);
     ctx.strokeStyle=selected?'#1565C0':stroke;ctx.stroke();
-    if(d.type===0){ // 未打卡：柱顶小灰点提示
-      ctx.fillStyle='#B0BEC5';ctx.beginPath();ctx.arc(x+bw/2,y+3,2.2,0,Math.PI*2);ctx.fill();
-    }
-    // 日期标签：每 5 天一个，浅灰小字，避免拥挤
-    if(i%5===0||i===n-1){
-      ctx.fillStyle=(i===selIdx)?'#1565C0':'#9E9E9E';ctx.font='11px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
-      ctx.textAlign='center';ctx.textBaseline='top';
-      ctx.fillText(d.ds.slice(5), x+bw/2, baseY+7);
+
+    // 格内直接写日期号，一眼定位；颜色即状态
+    ctx.fillStyle=txt;ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font='bold '+Math.round(Math.min(w,h)*0.36)+'px '+FONT;
+    ctx.fillText(d.ds.slice(8), x+w/2, y+h/2);
+
+    if(isToday){ // 今天：格子底部小蓝点标识
+      ctx.fillStyle='#1565C0';ctx.beginPath();ctx.arc(x+w/2,y+h-6,2.2,0,Math.PI*2);ctx.fill();
     }
   });
-  ctx.strokeStyle='#E0E0E0';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(padL,baseY);ctx.lineTo(W-padR,baseY);ctx.stroke();
   if(selIdx>=0 && chartDays[selIdx]) renderDayTip(chartDays[selIdx]);
 }
 function roundRect(ctx,x,y,w,h,r){r=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
 
-// 柱交互：点击/悬停柱子，在下方详情区显示当天信息（不在柱内绘制数字，避免拥挤看不清）
+// 格子交互：点击/悬停格子，在下方详情区显示当天信息
 let chartDays=[], chartGeo=null, selIdx=-1;
 function renderDayTip(d){
   const tip=document.getElementById('chartTip');
@@ -390,37 +372,37 @@ function renderDayTip(d){
   if(d.type===1){
     s.className='ok-status'; s.textContent=' · 不导 ✓';
     const sp=document.createElement('span');
-    sp.className='ok-time'; sp.textContent=' 坚持住了'; // 与开导时长对称：绿色 + 加粗
+    sp.className='ok-time'; sp.textContent=' 坚持住了'; // 重点部分绿色 + 加粗
     tip.appendChild(s); tip.appendChild(sp);
     return; // 已手动拼接 s + sp，跳过下方统一 append
   }
   else if(d.type===2){
     s.textContent=' · 开导 ✗';
-    if(d.dur>0){
-      const sp=document.createElement('span');
-      sp.className='fail-time';
-      sp.textContent=' · 开导 '+fmt2(d.dur)+' 分钟';
-      tip.appendChild(s); tip.appendChild(sp);
-      return; // 已手动拼接 s + sp，跳过下方统一 append
-    }
+    const sp=document.createElement('span');
+    sp.className='fail-em'; sp.textContent=' 破例了'; // 与「坚持住了」对称：红色 + 加粗
+    tip.appendChild(s); tip.appendChild(sp);
+    return; // 已手动拼接 s + sp，跳过下方统一 append
   }
   else s.textContent=' · 未打卡';
   tip.appendChild(s);
 }
-function showDayAt(clientX){
+function showDayAt(clientX,clientY){
   if(!chartGeo) return;
   const cv=document.getElementById('chart');
   const rect=cv.getBoundingClientRect();
-  const x=clientX-rect.left; // CSS 逻辑像素，与绘制坐标系一致
-  const idx=Math.floor((x-chartGeo.padL)/chartGeo.slot);
-  if(idx<0||idx>=chartDays.length) return;
+  const x=clientX-rect.left, y=clientY-rect.top; // CSS 逻辑像素，与绘制坐标系一致
+  const col=Math.floor((x-chartGeo.pad)/chartGeo.cellW);
+  const row=Math.floor((y-chartGeo.pad)/chartGeo.cellH);
+  if(col<0||col>=chartGeo.cols||row<0||row>=chartGeo.rows) return;
+  const idx=row*chartGeo.cols+col;
+  if(idx>=chartDays.length) return;
   if(idx!==selIdx){ selIdx=idx; drawChart(); }
 }
 
 // init
 const _cv=document.getElementById('chart');
-_cv.addEventListener('click', e=>showDayAt(e.clientX));
-_cv.addEventListener('mousemove', e=>showDayAt(e.clientX));
+_cv.addEventListener('click', e=>showDayAt(e.clientX,e.clientY));
+_cv.addEventListener('mousemove', e=>showDayAt(e.clientX,e.clientY));
 refreshHome();renderCal();
 </script>
 </body>

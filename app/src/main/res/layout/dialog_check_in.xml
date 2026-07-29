@@ -26,28 +26,4 @@
             android:text="开导 ✗"
             android:textSize="16sp" />
     </RadioGroup>
-
-    <LinearLayout
-        android:id="@+id/duration_box"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:orientation="vertical"
-        android:visibility="gone">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="开导时长（分钟）"
-            android:textColor="@color/text_secondary"
-            android:textSize="13sp" />
-
-        <EditText
-            android:id="@+id/et_duration"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:hint="请输入分钟数（可含小数）"
-            android:inputType="numberDecimal"
-            android:textSize="16sp" />
-    </LinearLayout>
 </LinearLayout>

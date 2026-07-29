@@ -9,12 +9,14 @@ import android.view.MotionEvent
 import android.view.View
 
 /**
- * 近 14 天「每日状态」柱状图（自绘 Canvas，无第三方依赖）：
- * - status = 1（不导/坚持）：绿色实心柱
- * - status = 2（开导/破例）：红色柱，柱高按开导时长比例
- * - status = 0（未打卡）：灰色矮桩 + 柱顶小灰点
- * 不在柱内绘制数字（避免拥挤看不清），改为点击/长按柱子回调 onDaySelected 显示当天详情。
- * 选中列以蓝色加粗描边高亮，未打卡灰桩保留柱顶小灰点体现「当天缺失」。
+ * 近 14 天「打卡格子」视图（自绘 Canvas，无第三方依赖）。
+ * 打卡状态是分类数据（不导/开导/未打卡），柱状图的"高度"并无含义，
+ * 因此改为 GitHub 风格的 2 行 x 7 列日历格：上排=前 7 天，下排=近 7 天（右下角即今天）。
+ * - status = 1（不导/坚持）：绿色格
+ * - status = 2（开导/破例）：红色格
+ * - status = 0（未打卡）：灰色格
+ * 格内直接写日期号；今天格子加深描边 + 底部小蓝点；点击格子回调 onDaySelected 显示当天详情，
+ * 选中格以蓝色加粗描边高亮。
  */
 class DayBarChartView @JvmOverloads constructor(
     context: Context,
@@ -23,7 +25,7 @@ class DayBarChartView @JvmOverloads constructor(
 
     init { isClickable = true } // 消费 DOWN 事件，确保 UP 能被派发以触发点击检测
 
-    data class Day(val label: String, val status: Int, val duration: Double)
+    data class Day(val label: String, val status: Int)
 
     private val days = mutableListOf<Day>()
     private var selectedIndex = -1
@@ -39,12 +41,8 @@ class DayBarChartView @JvmOverloads constructor(
     private val pText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
     }
-    private val pBase = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFFE0E0E0.toInt()
-        strokeWidth = 2f
-    }
     private val pDot = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFFB0BEC5.toInt()
+        color = 0xFF1565C0.toInt()
     }
 
     fun setData(data: List<Day>) {
@@ -54,70 +52,67 @@ class DayBarChartView @JvmOverloads constructor(
         invalidate()
     }
 
+    private companion object {
+        const val COLS = 7
+        const val PAD = 10f
+        const val GAP = 5f
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (days.isEmpty()) return
 
-        val w = width.toFloat()
-        val h = height.toFloat()
-        val padL = 14f
-        val padR = 14f
-        val padT = 28f
-        val padB = 30f
-        val plotW = w - padL - padR
-        val plotH = h - padT - padB
-        val baseY = padT + plotH
-
-        val n = days.size
-        val slot = plotW / n
-        // 柱子宽度：相对列宽的比例放大一倍（0.55 -> 1.1），上限同步抬高到 40dp
-        val bw = minOf(slot * 1.1f, 40f)
-        val maxDur = (days.maxOfOrNull { it.duration } ?: 1.0).coerceAtLeast(1.0).toFloat()
-        val xAt: (Int) -> Float = { i -> padL + slot * i + (slot - bw) / 2 }
+        val rows = (days.size + COLS - 1) / COLS
+        val cellW = (width - PAD * 2) / COLS
+        val cellH = (height - PAD * 2) / rows
 
         days.forEachIndexed { i, d ->
-            val x = xAt(i)
-            val (color, fill, barH) = when (d.status) {
-                1 -> Triple(0xFF388E3C.toInt(), 0xFFC8E6C9.toInt(), plotH * 0.78f)
-                2 -> Triple(
-                    0xFFC62828.toInt(), 0xFFFFCDD2.toInt(),
-                    maxOf(plotH * 0.30f, (d.duration.toFloat() / maxDur) * plotH)
-                )
-                else -> Triple(0xFFCFD8DC.toInt(), 0xFFECEFF1.toInt(), plotH * 0.10f)
+            val row = i / COLS
+            val col = i % COLS
+            val rect = RectF(
+                PAD + col * cellW + GAP,
+                PAD + row * cellH + GAP,
+                PAD + (col + 1) * cellW - GAP,
+                PAD + (row + 1) * cellH - GAP
+            )
+            val (stroke, fill, txtColor) = when (d.status) {
+                1 -> Triple(0xFF388E3C.toInt(), 0xFFC8E6C9.toInt(), 0xFF2E7D32.toInt())
+                2 -> Triple(0xFFC62828.toInt(), 0xFFFFCDD2.toInt(), 0xFFB71C1C.toInt())
+                else -> Triple(0xFFCFD8DC.toInt(), 0xFFECEFF1.toInt(), 0xFF90A4AE.toInt())
             }
-            val y = baseY - barH
-            val r = minOf(6f, bw / 2f, barH / 2f)
-            val rect = RectF(x, y, x + bw, baseY)
+            val r = 10f
             pFill.color = fill
             canvas.drawRoundRect(rect, r, r, pFill)
 
             val selected = i == selectedIndex
-            pStroke.color = if (selected) 0xFF1565C0.toInt() else color
-            pStroke.strokeWidth = if (selected) 3f else 2f
+            val isToday = i == days.lastIndex
+            pStroke.color = if (selected) 0xFF1565C0.toInt() else stroke
+            pStroke.strokeWidth = if (selected) 3.5f else if (isToday) 2.5f else 1.5f
             canvas.drawRoundRect(rect, r, r, pStroke)
 
-            if (d.status == 0) {
-                canvas.drawCircle(x + bw / 2f, y + 4f, 3f, pDot)
-            }
-            if (i % 5 == 0 || i == n - 1) {
-                pText.textSize = 12f
-                pText.color = if (selected) 0xFF1565C0.toInt() else 0xFF9E9E9E.toInt()
-                canvas.drawText(d.label, x + bw / 2f, baseY + 8f, pText)
+            // 格内绘制日期号（label 为 MM-dd，取 dd）
+            pText.color = txtColor
+            pText.isFakeBoldText = true
+            pText.textSize = minOf(rect.width(), rect.height()) * 0.36f
+            val cy = rect.centerY() - (pText.ascent() + pText.descent()) / 2
+            canvas.drawText(d.label.substringAfter('-'), rect.centerX(), cy, pText)
+            pText.isFakeBoldText = false
+
+            if (isToday) { // 今天：格子底部小蓝点标识
+                canvas.drawCircle(rect.centerX(), rect.bottom - 7f, 2.5f, pDot)
             }
         }
-
-        canvas.drawLine(padL, baseY, w - padR, baseY, pBase)
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (event.action == MotionEvent.ACTION_UP && days.isNotEmpty()) {
-            val padL = 14f
-            val padR = 14f
-            val plotW = width.toFloat() - padL - padR
-            val n = days.size
-            val slot = plotW / n
-            val idx = ((event.x - padL) / slot).toInt()
-            if (idx in 0 until n) {
+            val rows = (days.size + COLS - 1) / COLS
+            val cellW = (width - PAD * 2) / COLS
+            val cellH = (height - PAD * 2) / rows
+            val col = ((event.x - PAD) / cellW).toInt()
+            val row = ((event.y - PAD) / cellH).toInt()
+            val idx = row * COLS + col
+            if (col in 0 until COLS && row in 0 until rows && idx in days.indices) {
                 if (idx != selectedIndex) {
                     selectedIndex = idx
                     invalidate()

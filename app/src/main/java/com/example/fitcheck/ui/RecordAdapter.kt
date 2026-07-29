@@ -7,7 +7,6 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.fitcheck.R
 import com.example.fitcheck.data.CheckInRecord
 import com.example.fitcheck.databinding.ItemRecordBinding
-import com.example.fitcheck.util.durFmt
 
 class RecordAdapter(
     private val items: List<CheckInRecord>,
@@ -31,11 +30,7 @@ class RecordAdapter(
             ContextCompat.getColor(ctx, if (isKai) R.color.red_700 else R.color.green_700)
         )
 
-        holder.binding.tvDate.text = if (isKai && rec.durationMin > 0) {
-            "${rec.date} · ${durFmt.format(rec.durationMin)}分钟"
-        } else {
-            rec.date
-        }
+        holder.binding.tvDate.text = rec.date
 
         holder.binding.btnDelete.setOnClickListener { onDelete(rec) }
     }

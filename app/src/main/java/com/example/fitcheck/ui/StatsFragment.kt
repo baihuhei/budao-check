@@ -11,7 +11,6 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
-import com.example.fitcheck.util.durFmt
 import com.example.fitcheck.data.CheckInRecord
 import com.example.fitcheck.data.RecordStore
 import com.example.fitcheck.databinding.FragmentStatsBinding
@@ -42,24 +41,22 @@ class StatsFragment : Fragment() {
     }
 
     private fun buildStats() {
-        // 单次解析 + 单次遍历分区出「不导/开导集合」与「开导时长表」，避免多次 filter 重复遍历
+        // 单次解析 + 单次遍历分区出「不导/开导集合」，避免多次 filter 重复遍历
         val all = RecordStore.getAll()
         val successSet = mutableSetOf<String>()
         val failSet = mutableSetOf<String>()
-        val failMap = mutableMapOf<String, Double>()
         for (r in all) {
             if (r.status == CheckInRecord.BU_DAO) {
                 successSet.add(r.date)
             } else if (r.status == CheckInRecord.KAI_DAO) {
                 failSet.add(r.date)
-                failMap[r.date] = r.durationMin
             }
         }
         val today = DateUtils.today()
         val monthPrefix = today.substring(0, 7)
         val monthCount = successSet.count { it.startsWith(monthPrefix) }
 
-        // 近 14 天每日状态：0=未打卡 1=不导 2=开导(高度=时长)
+        // 近 14 天每日状态：0=未打卡 1=不导 2=开导
         val last14 = (13 downTo 0).map { off ->
             val d = DateUtils.addDays(today, -off)
             val status = when {
@@ -67,7 +64,7 @@ class StatsFragment : Fragment() {
                 successSet.contains(d) -> 1
                 else -> 0
             }
-            DayBarChartView.Day(d.substring(5), status, failMap[d] ?: 0.0)
+            DayBarChartView.Day(d.substring(5), status)
         }
         binding.chartWeek.onDaySelected = { day -> showDayDetail(day) }
         binding.chartWeek.setData(last14)
@@ -79,11 +76,10 @@ class StatsFragment : Fragment() {
         binding.tvStatStreak.text = StreakUtils.current(successSet).toString()
         binding.tvStatLongest.text = StreakUtils.longest(successSet).toString()
 
-        val totalFailMin = failMap.values.sum()
-        binding.tvByType.text = "累计开导 ${failMap.size} 天 · 总开导时长 ${durFmt.format(totalFailMin)} 分钟"
+        binding.tvByType.text = "累计开导 ${failSet.size} 天"
     }
 
-    /** 在图表下方的详情区展示某一天的信息；开导时长(红)、坚持住了(绿) 均加粗高亮。 */
+    /** 在图表下方的详情区展示某一天的信息；开导(红)、坚持住了(绿) 均加粗高亮。 */
     private fun showDayDetail(day: DayBarChartView.Day) {
         val ssb = SpannableStringBuilder()
         ssb.append(day.label).append("  ")
@@ -95,16 +91,13 @@ class StatsFragment : Fragment() {
                 statusColor = ContextCompat.getColor(requireContext(), com.example.fitcheck.R.color.green_700)
                 ssb.append("不导 ✓")
                 emphasisStart = ssb.length
-                ssb.append(" 坚持住了") // 与开导时长对称：重点部分绿色 + 加粗
+                ssb.append(" 坚持住了") // 重点部分绿色 + 加粗
             }
             2 -> {
                 statusColor = ContextCompat.getColor(requireContext(), com.example.fitcheck.R.color.red_700)
                 ssb.append("开导 ✗")
-                if (day.duration > 0) {
-                    ssb.append(" · 开导 ")
-                    emphasisStart = ssb.length
-                    ssb.append("${durFmt.format(day.duration)} 分钟")
-                }
+                emphasisStart = ssb.length
+                ssb.append(" 破例了") // 与「坚持住了」对称：重点部分红色 + 加粗
             }
             else -> {
                 ssb.append("未打卡")
@@ -115,7 +108,7 @@ class StatsFragment : Fragment() {
             ForegroundColorSpan(statusColor),
             statusStart, ssb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
         )
-        // 重点部分（坚持住了 / 开导时长）加粗高亮
+        // 重点部分（坚持住了 / 破例了）加粗高亮
         if (emphasisStart >= 0) {
             ssb.setSpan(
                 StyleSpan(Typeface.BOLD),
