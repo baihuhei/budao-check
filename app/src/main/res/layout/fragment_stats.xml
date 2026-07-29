@@ -15,7 +15,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="近 14 天打卡情况"
+            android:text="近 14 天连续坚持趋势"
             android:textColor="@color/text_primary"
             android:textSize="15sp"
             android:textStyle="bold" />
@@ -30,7 +30,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="● 不导"
+                android:text="▮ 柱高=连续坚持天数"
                 android:textColor="@color/green_700"
                 android:textSize="12sp" />
 
@@ -38,7 +38,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="14dp"
-                android:text="● 开导"
+                android:text="✗ 开导(清零)"
                 android:textColor="@color/red_700"
                 android:textSize="12sp" />
 
@@ -46,7 +46,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="14dp"
-                android:text="○ 未打卡"
+                android:text="· 未打卡"
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -54,7 +54,7 @@
         <com.example.fitcheck.ui.DayBarChartView
             android:id="@+id/chart_week"
             android:layout_width="match_parent"
-            android:layout_height="150dp"
+            android:layout_height="190dp"
             android:layout_marginTop="12dp"
             android:background="@color/card" />
 
@@ -67,7 +67,7 @@
             android:gravity="center"
             android:minHeight="20dp"
             android:padding="9dp"
-            android:text="点击格子，查看当天打卡详情"
+            android:text="点击柱子，查看当天打卡详情"
             android:textColor="@color/text_secondary"
             android:textSize="14sp" />
 

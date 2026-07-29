@@ -56,7 +56,8 @@ class StatsFragment : Fragment() {
         val monthPrefix = today.substring(0, 7)
         val monthCount = successSet.count { it.startsWith(monthPrefix) }
 
-        // 近 14 天每日状态：0=未打卡 1=不导 2=开导
+        // 近 14 天每日状态：0=未打卡 1=不导 2=开导；
+        // streak = 截至当天的连续坚持天数（向历史无限回溯，窗口首日也能接上之前的连续记录）
         val last14 = (13 downTo 0).map { off ->
             val d = DateUtils.addDays(today, -off)
             val status = when {
@@ -64,7 +65,15 @@ class StatsFragment : Fragment() {
                 successSet.contains(d) -> 1
                 else -> 0
             }
-            DayBarChartView.Day(d.substring(5), status)
+            var streak = 0
+            if (status == 1) {
+                var cur = d
+                while (successSet.contains(cur)) {
+                    streak++
+                    cur = DateUtils.addDays(cur, -1)
+                }
+            }
+            DayBarChartView.Day(d.substring(5), status, streak)
         }
         binding.chartWeek.onDaySelected = { day -> showDayDetail(day) }
         binding.chartWeek.setData(last14)
@@ -91,13 +100,13 @@ class StatsFragment : Fragment() {
                 statusColor = ContextCompat.getColor(requireContext(), com.example.fitcheck.R.color.green_700)
                 ssb.append("不导 ✓")
                 emphasisStart = ssb.length
-                ssb.append(" 坚持住了") // 重点部分绿色 + 加粗
+                ssb.append(" 连续坚持第 ${day.streak} 天") // 重点部分绿色 + 加粗
             }
             2 -> {
                 statusColor = ContextCompat.getColor(requireContext(), com.example.fitcheck.R.color.red_700)
                 ssb.append("开导 ✗")
                 emphasisStart = ssb.length
-                ssb.append(" 破例了") // 与「坚持住了」对称：重点部分红色 + 加粗
+                ssb.append(" 破例了，连续记录清零") // 与绿色重点对称：红色 + 加粗
             }
             else -> {
                 ssb.append("未打卡")

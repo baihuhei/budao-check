@@ -9,14 +9,15 @@ import android.view.MotionEvent
 import android.view.View
 
 /**
- * 近 14 天「打卡格子」视图（自绘 Canvas，无第三方依赖）。
- * 打卡状态是分类数据（不导/开导/未打卡），柱状图的"高度"并无含义，
- * 因此改为 GitHub 风格的 2 行 x 7 列日历格：上排=前 7 天，下排=近 7 天（右下角即今天）。
- * - status = 1（不导/坚持）：绿色格
- * - status = 2（开导/破例）：红色格
- * - status = 0（未打卡）：灰色格
- * 格内直接写日期号；今天格子加深描边 + 底部小蓝点；点击格子回调 onDaySelected 显示当天详情，
- * 选中格以蓝色加粗描边高亮。
+ * 近 14 天「连续坚持天数」趋势图（自绘 Canvas，无第三方依赖）。
+ *
+ * 设计说明：
+ * - 打卡状态本身是分类数据，之前的等高柱/格子无法体现"势头"；
+ *   本图让柱高第一次有了真实含义：柱高 = 截至当天已连续坚持（不导）的天数。
+ * - status = 1（不导）：绿色柱，柱顶标连续天数，能直观看到"连续记录一路涨"
+ * - status = 2（开导）：红色 ✗ 标记，连续天数清零（柱子归零），断签一目了然
+ * - status = 0（未打卡）：灰色小圆点，同样从零重新计
+ * 点击任意一列回调 onDaySelected 展示当天详情；选中列有浅蓝背景带高亮。
  */
 class DayBarChartView @JvmOverloads constructor(
     context: Context,
@@ -25,24 +26,26 @@ class DayBarChartView @JvmOverloads constructor(
 
     init { isClickable = true } // 消费 DOWN 事件，确保 UP 能被派发以触发点击检测
 
-    data class Day(val label: String, val status: Int)
+    /** streak = 截至当天的连续坚持天数（status!=1 时为 0）。 */
+    data class Day(val label: String, val status: Int, val streak: Int = 0)
 
     private val days = mutableListOf<Day>()
     private var selectedIndex = -1
 
-    /** 点击某一天时回调，由调用方决定如何展示详情（如 Toast / 弹窗）。 */
+    /** 点击某一天时回调，由调用方决定如何展示详情。 */
     var onDaySelected: ((Day) -> Unit)? = null
 
     private val pFill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val pStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 2f
+        strokeWidth = 1.5f
+    }
+    private val pLine = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFFE0E0E0.toInt()
+        strokeWidth = 1f
     }
     private val pText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-    }
-    private val pDot = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFF1565C0.toInt()
     }
 
     fun setData(data: List<Day>) {
@@ -53,66 +56,87 @@ class DayBarChartView @JvmOverloads constructor(
     }
 
     private companion object {
-        const val COLS = 7
-        const val PAD = 10f
-        const val GAP = 5f
+        const val PAD_L = 10f
+        const val PAD_R = 10f
+        const val PAD_T = 22f
+        const val PAD_B = 26f
+        val FONT_SMALL = 11f
     }
+
+    private fun dp(v: Float): Float = v * resources.displayMetrics.density
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (days.isEmpty()) return
 
-        val rows = (days.size + COLS - 1) / COLS
-        val cellW = (width - PAD * 2) / COLS
-        val cellH = (height - PAD * 2) / rows
+        val padL = dp(PAD_L); val padR = dp(PAD_R)
+        val padT = dp(PAD_T); val padB = dp(PAD_B)
+        val plotW = width - padL - padR
+        val plotH = height - padT - padB
+        val baseY = padT + plotH
+        val n = days.size
+        val slot = plotW / n
+        val bw = minOf(slot * 0.62f, dp(26f))
+        val maxStreak = maxOf(1, days.maxOf { it.streak })
+        val smallText = dp(FONT_SMALL)
+
+        // 选中列浅蓝背景带
+        if (selectedIndex in days.indices) {
+            pFill.color = 0x261565C0
+            canvas.drawRoundRect(
+                RectF(padL + slot * selectedIndex + 1f, padT - dp(4f),
+                    padL + slot * (selectedIndex + 1) - 1f, baseY + dp(20f)),
+                dp(6f), dp(6f), pFill
+            )
+        }
 
         days.forEachIndexed { i, d ->
-            val row = i / COLS
-            val col = i % COLS
-            val rect = RectF(
-                PAD + col * cellW + GAP,
-                PAD + row * cellH + GAP,
-                PAD + (col + 1) * cellW - GAP,
-                PAD + (row + 1) * cellH - GAP
-            )
-            val (stroke, fill, txtColor) = when (d.status) {
-                1 -> Triple(0xFF388E3C.toInt(), 0xFFC8E6C9.toInt(), 0xFF2E7D32.toInt())
-                2 -> Triple(0xFFC62828.toInt(), 0xFFFFCDD2.toInt(), 0xFFB71C1C.toInt())
-                else -> Triple(0xFFCFD8DC.toInt(), 0xFFECEFF1.toInt(), 0xFF90A4AE.toInt())
+            val cx = padL + slot * i + slot / 2
+            when (d.status) {
+                1 -> { // 绿柱：高度 = 连续坚持天数
+                    val h = maxOf(plotH * 0.10f, plotH * d.streak / maxStreak)
+                    val rect = RectF(cx - bw / 2, baseY - h, cx + bw / 2, baseY)
+                    val r = minOf(dp(4f), bw / 2)
+                    pFill.color = 0xFFC8E6C9.toInt()
+                    canvas.drawRoundRect(rect, r, r, pFill)
+                    pStroke.color = 0xFF388E3C.toInt()
+                    canvas.drawRoundRect(rect, r, r, pStroke)
+                    // 柱顶标连续天数
+                    pText.color = 0xFF2E7D32.toInt()
+                    pText.isFakeBoldText = true
+                    pText.textSize = smallText
+                    canvas.drawText(d.streak.toString(), cx, rect.top - dp(4f), pText)
+                    pText.isFakeBoldText = false
+                }
+                2 -> { // 开导：红色 ✗（清零）
+                    pText.color = 0xFFC62828.toInt()
+                    pText.isFakeBoldText = true
+                    pText.textSize = dp(15f)
+                    canvas.drawText("✗", cx, baseY - dp(5f), pText)
+                    pText.isFakeBoldText = false
+                }
+                else -> { // 未打卡：灰点
+                    pFill.color = 0xFFB0BEC5.toInt()
+                    canvas.drawCircle(cx, baseY - dp(6f), dp(2.4f), pFill)
+                }
             }
-            val r = 10f
-            pFill.color = fill
-            canvas.drawRoundRect(rect, r, r, pFill)
-
-            val selected = i == selectedIndex
-            val isToday = i == days.lastIndex
-            pStroke.color = if (selected) 0xFF1565C0.toInt() else stroke
-            pStroke.strokeWidth = if (selected) 3.5f else if (isToday) 2.5f else 1.5f
-            canvas.drawRoundRect(rect, r, r, pStroke)
-
-            // 格内绘制日期号（label 为 MM-dd，取 dd）
-            pText.color = txtColor
-            pText.isFakeBoldText = true
-            pText.textSize = minOf(rect.width(), rect.height()) * 0.36f
-            val cy = rect.centerY() - (pText.ascent() + pText.descent()) / 2
-            canvas.drawText(d.label.substringAfter('-'), rect.centerX(), cy, pText)
-            pText.isFakeBoldText = false
-
-            if (isToday) { // 今天：格子底部小蓝点标识
-                canvas.drawCircle(rect.centerX(), rect.bottom - 7f, 2.5f, pDot)
+            // 日期标签：每 5 天一个 + 最后一天（今天）
+            if (i % 5 == 0 || i == n - 1) {
+                pText.color = if (i == selectedIndex) 0xFF1565C0.toInt() else 0xFF9E9E9E.toInt()
+                pText.textSize = smallText
+                canvas.drawText(d.label, cx, baseY + dp(15f), pText)
             }
         }
+        // 基线
+        canvas.drawLine(padL, baseY, width - padR, baseY, pLine)
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (event.action == MotionEvent.ACTION_UP && days.isNotEmpty()) {
-            val rows = (days.size + COLS - 1) / COLS
-            val cellW = (width - PAD * 2) / COLS
-            val cellH = (height - PAD * 2) / rows
-            val col = ((event.x - PAD) / cellW).toInt()
-            val row = ((event.y - PAD) / cellH).toInt()
-            val idx = row * COLS + col
-            if (col in 0 until COLS && row in 0 until rows && idx in days.indices) {
+            val padL = dp(PAD_L); val padR = dp(PAD_R)
+            val slot = (width - padL - padR) / days.size
+            val idx = ((event.x - padL) / slot).toInt()
+            if (idx in days.indices) {
                 if (idx != selectedIndex) {
                     selectedIndex = idx
                     invalidate()
