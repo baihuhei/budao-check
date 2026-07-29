@@ -347,7 +347,7 @@ function drawChart(){
   const padL=10,padR=10,padT=26,padB=26;
   const plotW=W-padL-padR, plotH=H-padT-padB;
   const baseY=padT+plotH;
-  const n=days.length, slot=plotW/n, bw=Math.min(slot*0.55,20);
+  const n=days.length, slot=plotW/n, bw=Math.min(slot*1.1,40);
   const maxDur=Math.max(1,...days.map(d=>d.dur));
   const colX=i=>padL+slot*i+(slot-bw)/2;
   const R=Math.min(5,bw/2);

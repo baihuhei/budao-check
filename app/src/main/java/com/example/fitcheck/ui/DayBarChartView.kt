@@ -70,7 +70,8 @@ class DayBarChartView @JvmOverloads constructor(
 
         val n = days.size
         val slot = plotW / n
-        val bw = minOf(slot * 0.55f, 20f)
+        // 柱子宽度：相对列宽的比例放大一倍（0.55 -> 1.1），上限同步抬高到 40dp
+        val bw = minOf(slot * 1.1f, 40f)
         val maxDur = (days.maxOfOrNull { it.duration } ?: 1.0).coerceAtLeast(1.0).toFloat()
         val xAt: (Int) -> Float = { i -> padL + slot * i + (slot - bw) / 2 }
 
