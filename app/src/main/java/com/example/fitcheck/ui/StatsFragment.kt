@@ -11,12 +11,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
-import java.text.DecimalFormat
-import java.text.DecimalFormatSymbols
-import java.util.Locale
-
-/** 时长统一两位小数显示（固定 US locale，避免某些地区小数点变成逗号）。 */
-private val durFmt = DecimalFormat("#0.00", DecimalFormatSymbols(Locale.US))
+import com.example.fitcheck.util.durFmt
 import com.example.fitcheck.data.RecordStore
 import com.example.fitcheck.databinding.FragmentStatsBinding
 import com.example.fitcheck.util.DateUtils
@@ -53,8 +48,8 @@ class StatsFragment : Fragment() {
         val monthPrefix = today.substring(0, 7)
         val monthCount = successSet.count { it.startsWith(monthPrefix) }
 
-        // 近 30 天每日状态：0=未打卡 1=不导 2=开导(高度=时长)
-        val last30 = (29 downTo 0).map { off ->
+        // 近 7 天每日状态：0=未打卡 1=不导 2=开导(高度=时长)
+        val last7 = (6 downTo 0).map { off ->
             val d = DateUtils.addDays(today, -off)
             val status = when {
                 failSet.contains(d) -> 2
@@ -64,9 +59,9 @@ class StatsFragment : Fragment() {
             DayBarChartView.Day(d.substring(5), status, failMap[d] ?: 0.0)
         }
         binding.chartWeek.onDaySelected = { day -> showDayDetail(day) }
-        binding.chartWeek.setData(last30)
+        binding.chartWeek.setData(last7)
         // 默认展示「今天」的详情（图表默认选中最后一天）
-        showDayDetail(last30.last())
+        showDayDetail(last7.last())
 
         binding.tvStatCheckins.text = successSet.size.toString()
         binding.tvStatMonth.text = monthCount.toString()

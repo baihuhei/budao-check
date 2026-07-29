@@ -9,7 +9,7 @@ import android.view.MotionEvent
 import android.view.View
 
 /**
- * 近 30 天「每日状态」柱状图（自绘 Canvas，无第三方依赖）：
+ * 近 7 天「每日状态」柱状图（自绘 Canvas，无第三方依赖）：
  * - status = 1（不导/坚持）：绿色实心柱
  * - status = 2（开导/破例）：红色柱，柱高按开导时长比例
  * - status = 0（未打卡）：灰色矮桩 + 柱顶小灰点

@@ -99,7 +99,7 @@
 
 <!-- 统计 -->
 <div class="page" id="page-stats">
-  <div class="sec-title">近 30 天打卡情况</div>
+  <div class="sec-title">近 7 天打卡情况</div>
   <div class="legend" style="margin:0 0 4px;">
     <span><i style="background:#C8E6C9;border:1.5px solid #388E3C"></i>不导</span>
     <span><i style="background:#FFCDD2;border:1.5px solid #C62828"></i>开导(高度=时长)</span>
@@ -313,7 +313,7 @@ function renderCal(){
 document.getElementById('calPrev').onclick=()=>{cm--;if(cm<1){cm=12;cy--;}renderCal();};
 document.getElementById('calNext').onclick=()=>{cm++;if(cm>12){cm=1;cy++;}renderCal();};
 
-// stats chart: 近30天每日状态（绿=不导 / 红=开导(柱高=时长) / 灰=未打卡）
+// stats chart: 近7天每日状态（绿=不导 / 红=开导(柱高=时长) / 灰=未打卡）
 function drawChart(){
   const suc=successDates();const fail=failDates();const failMap=failDurationByDate();const today=todayStr();
   const monthPrefix=today.slice(0,7);
@@ -324,7 +324,7 @@ function drawChart(){
   const totalFail=Object.values(failMap).reduce((a,b)=>a+b,0);
   document.getElementById('statsSummary').textContent=`累计开导 ${Object.keys(failMap).length} 天 · 总开导时长 ${fmt2(totalFail)} 分钟`;
 
-  const days=[];for(let i=29;i>=0;i--){const ds=addDays(today,-i);
+  const days=[];for(let i=6;i>=0;i--){const ds=addDays(today,-i);
     let type=0,dur=0;
     if(fail.has(ds)){type=2;dur=failMap[ds]||0;}
     else if(suc.has(ds)){type=1;}

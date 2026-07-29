@@ -7,12 +7,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.fitcheck.R
 import com.example.fitcheck.data.CheckInRecord
 import com.example.fitcheck.databinding.ItemRecordBinding
-import java.text.DecimalFormat
-import java.text.DecimalFormatSymbols
-import java.util.Locale
-
-/** 时长统一两位小数显示（固定 US locale，避免某些地区小数点变成逗号）。 */
-private val durFmt = DecimalFormat("#0.00", DecimalFormatSymbols(Locale.US))
+import com.example.fitcheck.util.durFmt
 
 class RecordAdapter(
     private val items: List<CheckInRecord>,
