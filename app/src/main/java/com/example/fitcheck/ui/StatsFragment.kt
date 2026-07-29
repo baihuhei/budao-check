@@ -57,7 +57,16 @@ class StatsFragment : Fragment() {
         val monthCount = successSet.count { it.startsWith(monthPrefix) }
 
         // 近 14 天每日状态：0=未打卡 1=不导 2=开导；
-        // streak = 截至当天的连续坚持天数（向历史无限回溯，窗口首日也能接上之前的连续记录）
+        // streak = 截至当天的连续坚持天数。只在窗口起点前回溯一次，窗口内逐日递推，
+        // 避免原来每一天都独立向历史回溯（O(N×M) → O(N+M)）
+        var prevStreak = 0
+        run {
+            var cur = DateUtils.addDays(today, -14) // 窗口首日的前一天
+            while (successSet.contains(cur)) {
+                prevStreak++
+                cur = DateUtils.addDays(cur, -1)
+            }
+        }
         val last14 = (13 downTo 0).map { off ->
             val d = DateUtils.addDays(today, -off)
             val status = when {
@@ -65,15 +74,8 @@ class StatsFragment : Fragment() {
                 successSet.contains(d) -> 1
                 else -> 0
             }
-            var streak = 0
-            if (status == 1) {
-                var cur = d
-                while (successSet.contains(cur)) {
-                    streak++
-                    cur = DateUtils.addDays(cur, -1)
-                }
-            }
-            DayBarChartView.Day(d.substring(5), status, streak)
+            prevStreak = if (status == 1) prevStreak + 1 else 0
+            DayBarChartView.Day(d.substring(5), status, if (status == 1) prevStreak else 0)
         }
         binding.chartWeek.onDaySelected = { day -> showDayDetail(day) }
         binding.chartWeek.setData(last14)

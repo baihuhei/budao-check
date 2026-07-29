@@ -60,7 +60,7 @@
   .chart-tip b{color:var(--text); margin-right:2px;}
   .chart-tip .hint{color:var(--text2); font-size:13px;}
   .chart-tip .ok-status{color:var(--green);}
-  .chart-tip .ok-time{color:var(--green); font-weight:bold;}
+  .chart-tip .ok-em{color:var(--green); font-weight:bold;}
   .chart-tip .fail-em{color:var(--red); font-weight:bold;}
 </style>
 </head>
@@ -158,7 +158,6 @@ function fmt(d){const y=d.getFullYear();const m=String(d.getMonth()+1).padStart(
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||[];}catch(e){return [];}}
 function save(){localStorage.setItem(KEY,JSON.stringify(records));}
 function getByDate(date){return records.find(r=>r.date===date);}
-function allDays(){return records.map(r=>r.date);}
 function successDates(){return new Set(records.filter(r=>r.status===BU).map(r=>r.date));}
 function failDates(){return new Set(records.filter(r=>r.status===KAI).map(r=>r.date));}
 function addDays(date,off){const d=new Date(date+"T00:00:00");d.setDate(d.getDate()+off);return fmt(d);}
@@ -309,14 +308,14 @@ function drawChart(){
   document.getElementById('sLong').textContent=streakLongest(suc);
   document.getElementById('statsSummary').textContent=`累计开导 ${fail.size} 天`;
 
+  // streak 只在窗口起点前回溯一次，窗口内逐日递推（避免每天都独立回溯历史）
+  let prevStreak=0;
+  {let cur=addDays(today,-14); while(suc.has(cur)){prevStreak++;cur=addDays(cur,-1);}}
   const days=[];for(let i=13;i>=0;i--){const ds=addDays(today,-i);
     let type=0,streak=0;
-    if(fail.has(ds)){type=2;}
-    else if(suc.has(ds)){
-      type=1;
-      // 向历史无限回溯：窗口首日也能接上更早的连续记录
-      let cur=ds; while(suc.has(cur)){streak++;cur=addDays(cur,-1);}
-    }
+    if(fail.has(ds)){type=2;prevStreak=0;}
+    else if(suc.has(ds)){type=1;prevStreak++;streak=prevStreak;}
+    else{prevStreak=0;}
     days.push({ds,type,streak});
   }
 
@@ -388,7 +387,7 @@ function renderDayTip(d){
   if(d.type===1){
     s.className='ok-status'; s.textContent=' · 不导 ✓';
     const sp=document.createElement('span');
-    sp.className='ok-time'; sp.textContent=' 连续坚持第 '+d.streak+' 天'; // 重点部分绿色 + 加粗
+    sp.className='ok-em'; sp.textContent=' 连续坚持第 '+d.streak+' 天'; // 重点部分绿色 + 加粗
     tip.appendChild(s); tip.appendChild(sp);
     return; // 已手动拼接 s + sp，跳过下方统一 append
   }

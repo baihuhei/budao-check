@@ -12,6 +12,11 @@ import com.example.fitcheck.ui.StatsFragment
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
 
+    // 复用 Fragment 实例：避免每次切换标签都重新 new + 重新 inflate（各页数据在 onResume 中自刷新）
+    private val homeFragment by lazy { HomeFragment() }
+    private val calendarFragment by lazy { CalendarFragment() }
+    private val statsFragment by lazy { StatsFragment() }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         RecordStore.init(this)
@@ -20,9 +25,9 @@ class MainActivity : AppCompatActivity() {
 
         binding.bottomNav.setOnItemSelectedListener { item ->
             when (item.itemId) {
-                R.id.nav_home -> showFragment(HomeFragment())
-                R.id.nav_calendar -> showFragment(CalendarFragment())
-                R.id.nav_stats -> showFragment(StatsFragment())
+                R.id.nav_home -> showFragment(homeFragment)
+                R.id.nav_calendar -> showFragment(calendarFragment)
+                R.id.nav_stats -> showFragment(statsFragment)
                 else -> false
             }
         }

@@ -7,7 +7,8 @@ import java.util.Locale
 
 object DateUtils {
     const val DATE_FORMAT = "yyyy-MM-dd"
-    private val sdf = SimpleDateFormat(DATE_FORMAT, Locale.CHINA)
+    // isLenient=false：拒绝 "2026-13-45" 这类畸形日期（本地数据被手动改坏时直接判为无效，而非静默换算）
+    private val sdf = SimpleDateFormat(DATE_FORMAT, Locale.CHINA).apply { isLenient = false }
 
     fun today(): String = sdf.format(Date())
 

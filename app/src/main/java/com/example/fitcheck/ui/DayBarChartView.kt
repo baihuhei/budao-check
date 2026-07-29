@@ -60,7 +60,7 @@ class DayBarChartView @JvmOverloads constructor(
         const val PAD_R = 10f
         const val PAD_T = 22f
         const val PAD_B = 26f
-        val FONT_SMALL = 11f
+        const val FONT_SMALL = 11f
     }
 
     private fun dp(v: Float): Float = v * resources.displayMetrics.density
@@ -142,9 +142,15 @@ class DayBarChartView @JvmOverloads constructor(
                     invalidate()
                 }
                 onDaySelected?.invoke(days[idx])
+                performClick() // 无障碍：让点击事件同时走标准 click 通道
                 return true
             }
         }
         return super.onTouchEvent(event)
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        return true
     }
 }

@@ -1,7 +1,5 @@
 package com.example.fitcheck.util
 
-import com.example.fitcheck.util.DateUtils
-
 object StreakUtils {
 
     /** 当前连续打卡天数（含今天；若今天没打但昨天打了，则从昨天算起）。 */

@@ -67,7 +67,7 @@ class HomeFragment : Fragment() {
         val monthCount = successSet.count { it.startsWith(monthPrefix) }
         binding.tvStreak.text = StreakUtils.current(successSet).toString()
         binding.tvTotalCheckins.text = successSet.size.toString()
-        binding.tvTotalMinutes.text = monthCount.toString()
+        binding.tvMonthCount.text = monthCount.toString()
 
         val all = RecordStore.getAll()
         binding.listRecords.adapter = RecordAdapter(all) { rec ->
