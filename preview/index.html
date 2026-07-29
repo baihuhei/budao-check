@@ -126,7 +126,7 @@
     <div class="opt sel" id="optBu" data-st="不导">不导 ✓</div>
     <div class="opt" id="optKai" data-st="开导">开导 ✗</div>
     <div class="dur-box" id="durBox">
-      <input id="durInput" type="number" inputmode="numeric" placeholder="开导时长（分钟）" />
+      <input id="durInput" type="number" inputmode="decimal" placeholder="开导时长（分钟，可含小数）" step="0.01" />
     </div>
     <div class="row">
       <button class="cancel" id="sheetCancel">取消</button>
@@ -157,6 +157,8 @@
 const KEY="budao_records";
 const BU="不导", KAI="开导";
 let records = load();
+// 时长统一两位小数显示
+function fmt2(n){return Number(n||0).toFixed(2);}
 const todayStr = ()=>{const d=new Date();return fmt(d);};
 function fmt(d){const y=d.getFullYear();const m=String(d.getMonth()+1).padStart(2,'0');const day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`;}
 function load(){try{return JSON.parse(localStorage.getItem(KEY))||[];}catch(e){return [];}}
@@ -203,7 +205,7 @@ function refreshHome(){
     const row=document.createElement('div');row.className='rec';
     const st=document.createElement('span');st.className='st '+(r.status===KAI?'fail':'ok');st.textContent=r.status;
     const d=document.createElement('span');d.className='d';
-    d.textContent=r.date+(r.status===KAI&&r.durationMin?(' · '+r.durationMin+'分钟'):'');
+    d.textContent=r.date+(r.status===KAI&&r.durationMin?(' · '+fmt2(r.durationMin)+'分钟'):'');
     const del=document.createElement('button');del.className='del';del.textContent='删除';
     del.onclick=()=>{records=records.filter(x=>x.id!=r.id);save();refreshHome();renderCal();};
     row.append(st,d,del);list.appendChild(row);
@@ -250,8 +252,8 @@ document.getElementById('sheetOk').onclick=()=>{
   const ex=getByDate(date);
   let dur=0;
   if(pickStatus===KAI){
-    dur=parseInt(document.getElementById('durInput').value,10);
-    if(!dur||dur<=0){alert('请输入有效的开导时长(分钟)');return;}
+    dur=parseFloat(document.getElementById('durInput').value);
+    if(isNaN(dur)||dur<=0){alert('请输入有效的开导时长(分钟)');return;}
   }
   const rec={id:ex?ex.id:Date.now(),date:date,status:pickStatus,durationMin:dur};
   const doSave=()=>{
@@ -261,7 +263,7 @@ document.getElementById('sheetOk').onclick=()=>{
   };
   // 已有记录：先确认，避免误改覆盖旧数据（用自定义弹窗，避免原生 confirm 被浏览器拦截）
   if(ex){
-    const oldDesc=ex.status+(ex.status===KAI&&ex.durationMin?(' '+ex.durationMin+'分钟'):'');
+    const oldDesc=ex.status+(ex.status===KAI&&ex.durationMin?(' '+fmt2(ex.durationMin)+'分钟'):'');
     showConfirm('该日期('+date+')已有打卡记录（'+oldDesc+'）\n确定要修改为新的记录吗？', doSave);
   } else {
     doSave();
@@ -320,7 +322,7 @@ function drawChart(){
   document.getElementById('sCur').textContent=streakCurrent(suc);
   document.getElementById('sLong').textContent=streakLongest(suc);
   const totalFail=Object.values(failMap).reduce((a,b)=>a+b,0);
-  document.getElementById('statsSummary').textContent=`累计开导 ${Object.keys(failMap).length} 天 · 总开导时长 ${totalFail} 分钟`;
+  document.getElementById('statsSummary').textContent=`累计开导 ${Object.keys(failMap).length} 天 · 总开导时长 ${fmt2(totalFail)} 分钟`;
 
   const days=[];for(let i=29;i>=0;i--){const ds=addDays(today,-i);
     let type=0,dur=0;
@@ -396,7 +398,7 @@ function renderDayTip(d){
     if(d.dur>0){
       const sp=document.createElement('span');
       sp.className='fail-time';
-      sp.textContent=' · 开导 '+d.dur+' 分钟';
+      sp.textContent=' · 开导 '+fmt2(d.dur)+' 分钟';
       tip.appendChild(s); tip.appendChild(sp);
       return; // 已手动拼接 s + sp，跳过下方统一 append
     }

@@ -23,7 +23,7 @@ class DayBarChartView @JvmOverloads constructor(
 
     init { isClickable = true } // 消费 DOWN 事件，确保 UP 能被派发以触发点击检测
 
-    data class Day(val label: String, val status: Int, val duration: Int)
+    data class Day(val label: String, val status: Int, val duration: Double)
 
     private val days = mutableListOf<Day>()
     private var selectedIndex = -1
@@ -71,7 +71,7 @@ class DayBarChartView @JvmOverloads constructor(
         val n = days.size
         val slot = plotW / n
         val bw = minOf(slot * 0.6f, 24f)
-        val maxDur = (days.maxOfOrNull { it.duration } ?: 1).coerceAtLeast(1)
+        val maxDur = (days.maxOfOrNull { it.duration } ?: 1.0).coerceAtLeast(1.0).toFloat()
         val xAt: (Int) -> Float = { i -> padL + slot * i + (slot - bw) / 2 }
 
         days.forEachIndexed { i, d ->

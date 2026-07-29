@@ -11,6 +11,12 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
+import java.util.Locale
+
+/** 时长统一两位小数显示（固定 US locale，避免某些地区小数点变成逗号）。 */
+private val durFmt = DecimalFormat("#0.00", DecimalFormatSymbols(Locale.US))
 import com.example.fitcheck.data.RecordStore
 import com.example.fitcheck.databinding.FragmentStatsBinding
 import com.example.fitcheck.util.DateUtils
@@ -55,7 +61,7 @@ class StatsFragment : Fragment() {
                 successSet.contains(d) -> 1
                 else -> 0
             }
-            DayBarChartView.Day(d.substring(5), status, failMap[d] ?: 0)
+            DayBarChartView.Day(d.substring(5), status, failMap[d] ?: 0.0)
         }
         binding.chartWeek.onDaySelected = { day -> showDayDetail(day) }
         binding.chartWeek.setData(last30)
@@ -68,7 +74,7 @@ class StatsFragment : Fragment() {
         binding.tvStatLongest.text = StreakUtils.longest(successSet).toString()
 
         val totalFailMin = failMap.values.sum()
-        binding.tvByType.text = "累计开导 ${failMap.size} 天 · 总开导时长 ${totalFailMin} 分钟"
+        binding.tvByType.text = "累计开导 ${failMap.size} 天 · 总开导时长 ${durFmt.format(totalFailMin)} 分钟"
     }
 
     /** 在图表下方的详情区展示某一天的信息；开导时长(红)、坚持住了(绿) 均加粗高亮。 */
@@ -91,7 +97,7 @@ class StatsFragment : Fragment() {
                 if (day.duration > 0) {
                     ssb.append(" · 开导 ")
                     emphasisStart = ssb.length
-                    ssb.append("${day.duration} 分钟")
+                    ssb.append("${durFmt.format(day.duration)} 分钟")
                 }
             }
             else -> {

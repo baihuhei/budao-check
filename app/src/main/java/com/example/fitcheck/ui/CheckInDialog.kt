@@ -11,7 +11,17 @@ import com.example.fitcheck.data.CheckInRecord
 import com.example.fitcheck.data.RecordStore
 import com.example.fitcheck.databinding.DialogCheckInBinding
 import com.example.fitcheck.util.DateUtils
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
 import java.util.Calendar
+import java.util.Locale
+
+/** 时长统一两位小数显示（固定 US locale，避免某些地区小数点变成逗号）。 */
+private val durFmt = DecimalFormat("#0.00", DecimalFormatSymbols(Locale.US))
+
+/** 录入框回显：整数去掉尾随 .0，小数保留原样。 */
+private fun fmtDurInput(d: Double): String =
+    if (d % 1.0 == 0.0) d.toInt().toString() else d.toString()
 
 /**
  * 复用的打卡弹窗：
@@ -25,10 +35,10 @@ object CheckInDialog {
         val existing = RecordStore.getByDate(date)
         val dlg = DialogCheckInBinding.inflate(LayoutInflater.from(context))
 
-        if (existing != null && existing.status == CheckInRecord.KAI_DAO) {
+            if (existing != null && existing.status == CheckInRecord.KAI_DAO) {
             dlg.rbKaiDao.isChecked = true
             dlg.durationBox.visibility = View.VISIBLE
-            if (existing.durationMin > 0) dlg.etDuration.setText(existing.durationMin.toString())
+            if (existing.durationMin > 0) dlg.etDuration.setText(fmtDurInput(existing.durationMin))
         } else {
             dlg.rbBuDao.isChecked = true
             dlg.durationBox.visibility = View.GONE
@@ -52,10 +62,10 @@ object CheckInDialog {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val isKai = dlg.rbKaiDao.isChecked
                 val status = if (isKai) CheckInRecord.KAI_DAO else CheckInRecord.BU_DAO
-                var duration = 0
+                var duration = 0.0
                 if (isKai) {
                     val raw = dlg.etDuration.text.toString().trim()
-                    val minutes = raw.toIntOrNull()
+                    val minutes = raw.toDoubleOrNull()
                     if (TextUtils.isEmpty(raw) || minutes == null || minutes <= 0) {
                         dlg.etDuration.error = "请输入有效的开导时长(分钟)"
                         Toast.makeText(context, "请输入有效的开导时长(分钟)", Toast.LENGTH_SHORT).show()
@@ -76,7 +86,7 @@ object CheckInDialog {
                     val msg = if (status == CheckInRecord.BU_DAO) {
                         "打卡成功，继续坚持！"
                     } else {
-                        "已记录开导，时长 $duration 分钟"
+                        "已记录开导，时长 ${durFmt.format(duration)} 分钟"
                     }
                     Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                     dialog.dismiss()
@@ -86,7 +96,7 @@ object CheckInDialog {
                 // 该日期已有记录：先确认，避免误改覆盖旧数据
                 if (existing != null) {
                     val oldDesc = if (existing.status == CheckInRecord.KAI_DAO) {
-                        "开导${if (existing.durationMin > 0) " · ${existing.durationMin}分钟" else ""}"
+                        "开导${if (existing.durationMin > 0) " · ${durFmt.format(existing.durationMin)}分钟" else ""}"
                     } else {
                         "不导"
                     }

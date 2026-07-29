@@ -60,8 +60,8 @@ object RecordStore {
     fun failDates(): Set<String> =
         getAll().filter { it.status == CheckInRecord.KAI_DAO }.map { it.date }.toSet()
 
-    /** 日期 -> 开导时长（分钟）。 */
-    fun failDurationByDate(): Map<String, Int> =
+    /** 日期 -> 开导时长（分钟，可为小数）。 */
+    fun failDurationByDate(): Map<String, Double> =
         getAll().filter { it.status == CheckInRecord.KAI_DAO }
             .associate { it.date to it.durationMin }
 

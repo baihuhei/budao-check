@@ -46,8 +46,8 @@
             android:id="@+id/et_duration"
             android:layout_width="match_parent"
             android:layout_height="48dp"
-            android:hint="请输入分钟数"
-            android:inputType="number"
+            android:hint="请输入分钟数（可含小数）"
+            android:inputType="numberDecimal"
             android:textSize="16sp" />
     </LinearLayout>
 </LinearLayout>

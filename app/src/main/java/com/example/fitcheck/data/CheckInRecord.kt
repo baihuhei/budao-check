@@ -16,7 +16,7 @@ data class CheckInRecord(
     val id: Long,
     val date: String,
     val status: String,        // CheckInRecord.BU_DAO | CheckInRecord.KAI_DAO
-    val durationMin: Int = 0
+    val durationMin: Double = 0.0
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id)
@@ -37,7 +37,7 @@ data class CheckInRecord(
                 id = o.optLong("id", System.currentTimeMillis()),
                 date = o.optString("date"),
                 status = status,
-                durationMin = o.optInt("durationMin", 0)
+                durationMin = o.optDouble("durationMin", 0.0)
             )
         }
     }
